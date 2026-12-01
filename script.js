@@ -29,6 +29,37 @@ function saveData() {
 
 
 // ==========================================
+// MESSAGES AND CONFIRMATION
+// In-page, because some browsers block alert() and confirm().
+// ==========================================
+
+let messageTimer;
+
+function showMessage(text) {
+    const box = document.getElementById("messageBox");
+
+    box.textContent = text;
+    box.classList.add("show");
+
+    clearTimeout(messageTimer);
+    messageTimer = setTimeout(() => box.classList.remove("show"), 4000);
+}
+
+function askConfirm(text, onConfirm) {
+    const dialog = document.getElementById("confirmDialog");
+
+    document.getElementById("confirmText").textContent = text;
+
+    dialog.returnValue = "";
+    dialog.onclose = function () {
+        if (dialog.returnValue === "yes") onConfirm();
+    };
+
+    dialog.showModal();
+}
+
+
+// ==========================================
 // LOGIN AND SIGNUP
 // ==========================================
 
@@ -71,12 +102,12 @@ document.getElementById("signupForm").addEventListener("submit", function (e) {
     const code = document.getElementById("adminCode").value.trim();
 
     if (users.some(user => user.email === email)) {
-        alert("This email is already registered!");
+        showMessage("This email is already registered!");
         return;
     }
 
     if (role === "admin" && code !== ADMIN_CODE) {
-        alert("Invalid Admin Registration Code!");
+        showMessage("Invalid Admin Registration Code!");
         return;
     }
 
@@ -100,9 +131,9 @@ document.getElementById("signupForm").addEventListener("submit", function (e) {
     saveData();
 
     if (role === "admin" && !firstAdmin) {
-        alert("Admin registration submitted. Please wait for approval.");
+        showMessage("Admin registration submitted. Please wait for approval.");
     } else {
-        alert("Account created successfully!");
+        showMessage("Account created successfully!");
     }
 
     this.reset();
@@ -123,17 +154,17 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
     );
 
     if (!user) {
-        alert("Incorrect email or password!");
+        showMessage("Incorrect email or password!");
         return;
     }
 
     if (user.status === "pending") {
-        alert("Your admin account is waiting for approval.");
+        showMessage("Your admin account is waiting for approval.");
         return;
     }
 
     if (user.status === "rejected") {
-        alert("Your admin registration was rejected.");
+        showMessage("Your admin registration was rejected.");
         return;
     }
 
@@ -151,6 +182,8 @@ document.getElementById("loginForm").addEventListener("submit", function (e) {
 // ==========================================
 
 function openDashboard() {
+
+    document.getElementById("messageBox").classList.remove("show");
 
     document.getElementById("authContainer").classList.add("hidden");
     document.getElementById("dashboard").classList.remove("hidden");
@@ -200,7 +233,7 @@ function updateUserInformation() {
 function showSection(sectionId) {
 
     if (sectionId === "admin" && currentUser.role !== "admin") {
-        alert("Admin access only!");
+        showMessage("Admin access only!");
         return;
     }
 
@@ -271,7 +304,7 @@ document.getElementById("scheduleForm").addEventListener("submit", function (e) 
     const end = document.getElementById("endTime").value;
 
     if (start >= end) {
-        alert("End time must be later than start time!");
+        showMessage("End time must be later than start time!");
         return;
     }
 
@@ -294,7 +327,7 @@ document.getElementById("scheduleForm").addEventListener("submit", function (e) 
     displaySchedules();
     updateDashboard();
 
-    alert("Class schedule added successfully!");
+    showMessage("Class schedule added successfully!");
 });
 
 
@@ -354,18 +387,17 @@ function displaySchedules() {
 // DELETE SCHEDULE
 function deleteSchedule(id) {
 
-    if (!confirm("Are you sure you want to delete this schedule?")) {
-        return;
-    }
+    askConfirm("Are you sure you want to delete this schedule?", function () {
 
-    schedules = schedules.filter(item =>
-        !(item.id === id && item.userId === currentUser.id)
-    );
+        schedules = schedules.filter(item =>
+            !(item.id === id && item.userId === currentUser.id)
+        );
 
-    saveData();
+        saveData();
 
-    displaySchedules();
-    updateDashboard();
+        displaySchedules();
+        updateDashboard();
+    });
 }
 
 
@@ -378,7 +410,7 @@ document.getElementById("announcementForm").addEventListener("submit", function 
     e.preventDefault();
 
     if (currentUser.role !== "admin") {
-        alert("Admin access only!");
+        showMessage("Admin access only!");
         return;
     }
 
@@ -408,7 +440,7 @@ document.getElementById("announcementForm").addEventListener("submit", function 
     displayAnnouncements();
     updateDashboard();
 
-    alert("Announcement published successfully!");
+    showMessage("Announcement published successfully!");
 });
 
 
@@ -477,7 +509,7 @@ document.getElementById("eventForm").addEventListener("submit", function (e) {
     e.preventDefault();
 
     if (currentUser.role !== "admin") {
-        alert("Admin access only!");
+        showMessage("Admin access only!");
         return;
     }
 
@@ -507,7 +539,7 @@ document.getElementById("eventForm").addEventListener("submit", function (e) {
     displayEvents();
     updateDashboard();
 
-    alert("Campus event published successfully!");
+    showMessage("Campus event published successfully!");
 });
 
 
@@ -583,13 +615,13 @@ document.getElementById("profileUpload").addEventListener("change", function (e)
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-        alert("Please select an image file.");
+        showMessage("Please select an image file.");
         this.value = "";
         return;
     }
 
     if (file.size > 1024 * 1024) {
-        alert("Image must not exceed 1MB.");
+        showMessage("Image must not exceed 1MB.");
         this.value = "";
         return;
     }
@@ -613,13 +645,13 @@ document.getElementById("profileUpload").addEventListener("change", function (e)
         } catch (error) {
             // Browser storage is full
             currentUser.profile = previousProfile;
-            alert("Browser storage is full. Please choose a smaller image.");
+            showMessage("Browser storage is full. Please choose a smaller image.");
             return;
         }
 
         updateUserInformation();
 
-        alert("Profile picture updated successfully!");
+        showMessage("Profile picture updated successfully!");
     };
 
     reader.readAsDataURL(file);
@@ -693,7 +725,7 @@ function approveAdmin(id) {
 
     displayAdminRequests();
 
-    alert("Admin account approved!");
+    showMessage("Admin account approved!");
 }
 
 
@@ -712,7 +744,7 @@ function rejectAdmin(id) {
 
     displayAdminRequests();
 
-    alert("Admin registration rejected.");
+    showMessage("Admin registration rejected.");
 }
 
 
@@ -722,20 +754,19 @@ function rejectAdmin(id) {
 
 function logout() {
 
-    if (!confirm("Are you sure you want to logout?")) {
-        return;
-    }
+    askConfirm("Are you sure you want to logout?", function () {
 
-    currentUser = null;
+        currentUser = null;
 
-    sessionStorage.removeItem("bsuCurrentUser");
+        sessionStorage.removeItem("bsuCurrentUser");
 
-    document.getElementById("dashboard").classList.add("hidden");
-    document.getElementById("authContainer").classList.remove("hidden");
+        document.getElementById("dashboard").classList.add("hidden");
+        document.getElementById("authContainer").classList.remove("hidden");
 
-    showLogin();
+        showLogin();
 
-    alert("You have successfully logged out!");
+        showMessage("You have successfully logged out!");
+    });
 }
 
 
